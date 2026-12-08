@@ -36,6 +36,7 @@ const headerTitle = document.querySelector(".header-title");
 const sessionTag = document.getElementById("sessionTag");
 let elicitationMode = false;
 let codexUserInputMode = false;
+let dshUserInputMode = false;
 let elicitationQuestions = [];
 let elicitationAnswers = {};
 let activeQuestionIndex = 0;
@@ -115,6 +116,9 @@ const BUBBLE_STRINGS = {
     goToKiro: "Go to Kiro",
     kiroReminderReadOnly: "Confirm in Kiro. Clawd leaves the decision to you.",
     goToCodex: "Go to Codex",
+    dshNeedsInput: "DeepSeek Harness Needs Input",
+    goToDsh: "Go to DeepSeek Harness",
+    answerInDsh: "Choose or type your answer in DeepSeek Harness.",
     answerInCodex: "Choose or type your answer in Codex.",
     returnToRemoteCodex: "Return to the remote Codex terminal to answer.",
     otherInCodex: "Other (type in Codex)",
@@ -175,6 +179,9 @@ const BUBBLE_STRINGS = {
     goToKiro: "去 Kiro",
     kiroReminderReadOnly: "在 Kiro 里确认，Clawd 不会替你决定",
     goToCodex: "\u524D\u5F80 Codex",
+    dshNeedsInput: "DeepSeek Harness \u9700\u8981\u4F60\u7684\u56DE\u7B54",
+    goToDsh: "\u524D\u5F80 DeepSeek Harness",
+    answerInDsh: "\u5728 DeepSeek Harness \u88E1\u9078\u64C7\u6216\u8F38\u5165\u7B54\u6848\u3002",
     answerInCodex: "\u8BF7\u5728 Codex \u4E2D\u9009\u62E9\u6216\u8F93\u5165\u56DE\u7B54\u3002",
     returnToRemoteCodex: "\u8BF7\u8FD4\u56DE\u8FDC\u7AEF Codex \u7EC8\u7AEF\u56DE\u7B54\u3002",
     otherInCodex: "\u5176\u4ED6\uFF08\u5728 Codex \u4E2D\u8F93\u5165\uFF09",
@@ -235,6 +242,9 @@ const BUBBLE_STRINGS = {
     goToKiro: "前往 Kiro",
     kiroReminderReadOnly: "請在 Kiro 裡確認，Clawd 不會替你決定",
     goToCodex: "前往 Codex",
+    dshNeedsInput: "DeepSeek Harness 需要你的回答",
+    goToDsh: "前往 DeepSeek Harness",
+    answerInDsh: "在 DeepSeek Harness 里选择或输入答案。",
     answerInCodex: "請在 Codex 中選擇或輸入回答。",
     returnToRemoteCodex: "請返回遠端 Codex 終端機回答。",
     otherInCodex: "其他（在 Codex 中輸入）",
@@ -295,6 +305,9 @@ const BUBBLE_STRINGS = {
     goToKiro: "Kiro로 이동",
     kiroReminderReadOnly: "Kiro에서 확인하세요. 결정은 사용자에게 맡깁니다.",
     goToCodex: "Codex\uB85C \uC774\uB3D9",
+    dshNeedsInput: "DeepSeek Harness \uC785\uB825 \uD544\uC694",
+    goToDsh: "DeepSeek Harness\uB85C \uC774\uB3D9",
+    answerInDsh: "DeepSeek Harness\uC5D0\uC11C \uB2F5\uC744 \uC120\uD0DD\uD558\uAC70\uB098 \uC785\uB825\uD558\uC138\uC694.",
     answerInCodex: "Codex\uC5D0\uC11C \uB2F5\uBCC0\uC744 \uC120\uD0DD\uD558\uAC70\uB098 \uC785\uB825\uD558\uC138\uC694.",
     returnToRemoteCodex: "\uC6D0\uACA9 Codex \uD130\uBBF8\uB110\uB85C \uB3CC\uC544\uAC00 \uB2F5\uBCC0\uD558\uC138\uC694.",
     otherInCodex: "\uAE30\uD0C0 (Codex\uC5D0\uC11C \uC785\uB825)",
@@ -355,6 +368,9 @@ const BUBBLE_STRINGS = {
     goToKiro: "Kiro へ",
     kiroReminderReadOnly: "Kiro で確認してください。決定はご自身で行います。",
     goToCodex: "Codex へ移動",
+    dshNeedsInput: "DeepSeek Harness に入力が必要",
+    goToDsh: "DeepSeek Harness へ移動",
+    answerInDsh: "DeepSeek Harness で回答を選択または入力してください。",
     answerInCodex: "Codex で回答を選択または入力してください。",
     returnToRemoteCodex: "リモートの Codex ターミナルに戻って回答してください。",
     otherInCodex: "その他（Codex で入力）",
@@ -415,6 +431,9 @@ const BUBBLE_STRINGS = {
     goToKiro: "Ir para o Kiro",
     kiroReminderReadOnly: "Confirme no Kiro. A decisão é sua.",
     goToCodex: "Ir para o Codex",
+    dshNeedsInput: "O DeepSeek Harness precisa de resposta",
+    goToDsh: "Ir para o DeepSeek Harness",
+    answerInDsh: "Escolha ou digite sua resposta no DeepSeek Harness.",
     answerInCodex: "Escolha ou digite sua resposta no Codex.",
     returnToRemoteCodex: "Volte ao terminal remoto do Codex para responder.",
     otherInCodex: "Outra (digite no Codex)",
@@ -475,6 +494,9 @@ const BUBBLE_STRINGS = {
     goToKiro: "Ir a Kiro",
     kiroReminderReadOnly: "Confirma en Kiro. La decisión es tuya.",
     goToCodex: "Ir a Codex",
+    dshNeedsInput: "DeepSeek Harness necesita una respuesta",
+    goToDsh: "Ir a DeepSeek Harness",
+    answerInDsh: "Elige o escribe tu respuesta en DeepSeek Harness.",
     answerInCodex: "Elige o escribe tu respuesta en Codex.",
     returnToRemoteCodex: "Vuelve a la terminal remota de Codex para responder.",
     otherInCodex: "Otra (escríbela en Codex)",
@@ -685,11 +707,13 @@ function resetBubbleContent() {
   }
   elicitationMode = false;
   codexUserInputMode = false;
+  dshUserInputMode = false;
   elicitationQuestions = [];
   elicitationAnswers = {};
   activeQuestionIndex = 0;
   card.classList.remove("elicitation-scrollable");
   card.classList.remove("codex-user-input-focus-card");
+  card.classList.remove("dsh-user-input-focus-card");
   card.classList.remove("kiro-desktop-reminder");
   card.removeAttribute("role");
   card.removeAttribute("tabindex");
@@ -736,6 +760,9 @@ function resetBubbleContent() {
 function getCompactPreview(data) {
   if (data.isKiroDesktopNotify) {
     return [data.toolInput?.question, bubbleText(data.lang, "kiroReminderReadOnly")].filter(Boolean).join("\n\n");
+  }
+  if (data.isDshUserInputNotify) {
+    return bubbleText(data.lang, "answerInDsh");
   }
   if (elicitationMode || data.isCodexUserInputNotify) {
     const questions = data.toolInput && Array.isArray(data.toolInput.questions)
@@ -1343,6 +1370,7 @@ function show(data) {
   const isPassiveRefresh = data.toolName === "CodexExec"
     || data.toolName === "KimiPermission"
     || data.isCodexUserInputNotify === true
+    || data.isDshUserInputNotify === true
     || data.isKiroDesktopNotify === true
     || data.isFamilyQuestion === true;
   if (currentData && !isPassiveRefresh) {
@@ -1541,6 +1569,33 @@ function show(data) {
     btnAllow.textContent = data.isRemote
       ? bubbleText(data.lang, "gotIt")
       : bubbleText(data.lang, "goToCodex");
+    btnAllow.disabled = false;
+    btnDeny.style.display = "none";
+    revealCard();
+    return;
+  }
+
+  // DSH keeps ask_user_question native, so this card is a read-only pointer
+  // back to the DSH window: no answer can travel through Clawd.
+  if (data.isDshUserInputNotify) {
+    currentExpanded = false;
+    headerTitle.textContent = bubbleText(data.lang, "dshNeedsInput");
+    toolPillText.textContent = "DSH";
+    toolPill.setAttribute("data-tool", "DshUserInput");
+    toolPill.style.display = "";
+    dshUserInputMode = true;
+    elicitationForm.innerHTML = "";
+    commandBlock.style.display = "";
+    commandBlock.textContent = bubbleText(data.lang, "answerInDsh");
+    card.classList.add("dsh-user-input-focus-card");
+    card.setAttribute("role", "button");
+    card.setAttribute("tabindex", "0");
+    card.setAttribute("aria-label", data.isRemote
+      ? bubbleText(data.lang, "gotIt")
+      : bubbleText(data.lang, "goToDsh"));
+    btnAllow.textContent = data.isRemote
+      ? bubbleText(data.lang, "gotIt")
+      : bubbleText(data.lang, "goToDsh");
     btnAllow.disabled = false;
     btnDeny.style.display = "none";
     revealCard();
@@ -1761,6 +1816,10 @@ btnAllow.addEventListener("click", () => {
     focusCodexUserInput();
     return;
   }
+  if (dshUserInputMode) {
+    focusDshUserInput();
+    return;
+  }
   btnAllow.textContent = "...";
   disableAll();
   window.bubbleAPI.decide("allow");
@@ -1773,18 +1832,33 @@ function focusCodexUserInput() {
   window.bubbleAPI.decide("codex-user-input-focus");
 }
 
+function focusDshUserInput() {
+  if (!dshUserInputMode || btnAllow.disabled) return;
+  btnAllow.textContent = "...";
+  disableAll();
+  window.bubbleAPI.decide("dsh-user-input-focus");
+}
+
 card.addEventListener("click", (event) => {
-  if (!codexUserInputMode) return;
+  if (!codexUserInputMode && !dshUserInputMode) return;
   const target = event && event.target;
   if (target && typeof target.closest === "function"
       && target.closest("button, input, textarea, select, a")) return;
+  if (dshUserInputMode) {
+    focusDshUserInput();
+    return;
+  }
   focusCodexUserInput();
 });
 
 card.addEventListener("keydown", (event) => {
-  if (!codexUserInputMode || event.target !== card) return;
+  if ((!codexUserInputMode && !dshUserInputMode) || event.target !== card) return;
   if (event.key !== "Enter" && event.key !== " ") return;
   event.preventDefault();
+  if (dshUserInputMode) {
+    focusDshUserInput();
+    return;
+  }
   focusCodexUserInput();
 });
 

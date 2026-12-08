@@ -9,6 +9,7 @@ function isPassiveNotifyEntry(permEntry) {
   return !!(permEntry && (
     permEntry.isCodexNotify
     || permEntry.isCodexUserInputNotify
+    || permEntry.isDshUserInputNotify
     || permEntry.isKimiNotify
     || permEntry.isKiroDesktopNotify
   ));

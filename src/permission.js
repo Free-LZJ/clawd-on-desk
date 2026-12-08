@@ -3284,6 +3284,7 @@ function buildPermissionBubblePayload(permEntry) {
     isCodexSubagent: permEntry.isCodex === true && permEntry.codexSessionRole === "subagent",
     codexAgentNickname: permEntry.codexAgentNickname || null,
     isCodexUserInputNotify: permEntry.isCodexUserInputNotify || false,
+    isDshUserInputNotify: permEntry.isDshUserInputNotify === true,
     isKiroDesktopNotify: permEntry.isKiroDesktopNotify === true,
     codexUserInputCallId: permEntry.codexUserInputCallId || null,
     isRemote: !!permEntry.host,
@@ -4925,7 +4926,7 @@ function handleBubbleExpanded(event, expanded) {
   // Treat any stale/old renderer expansion request as the card's real action:
   // dismiss it and return to the native Codex UI.
   if (perm.isKiroDesktopNotify) return false;
-  if (perm.isCodexUserInputNotify) {
+  if (perm.isCodexUserInputNotify || perm.isDshUserInputNotify) {
     if (expanded === true) {
       dismissPassiveNotify(perm, "expand-focus");
       if (!perm.host) {
@@ -5246,6 +5247,13 @@ function handleDecide(event, behavior) {
   if (perm.isCodexUserInputNotify) {
     dismissPassiveNotify(perm, "ipc-decide");
     if (behavior === "codex-user-input-focus" && !perm.host) {
+      ctx.focusTerminalForSession(perm.sessionId, { fallbackEntry: buildPermissionFocusEntry(perm) });
+    }
+    return;
+  }
+  if (perm.isDshUserInputNotify) {
+    dismissPassiveNotify(perm, "ipc-decide");
+    if (behavior === "dsh-user-input-focus" && !perm.host) {
       ctx.focusTerminalForSession(perm.sessionId, { fallbackEntry: buildPermissionFocusEntry(perm) });
     }
     return;
@@ -5771,6 +5779,67 @@ function showCodexUserInputBubble({
   return true;
 }
 
+// DSH's ask_user_question is answered inside DSH's native provider, so this is
+// a read-only reminder, never a decision channel: the agent is blocked on the
+// user and Clawd surfaces "go answer it" instead of pretending it can answer.
+function showDshUserInputBubble({ sessionId, sourcePid, agentPid, dshCarrier, host } = {}) {
+  if (!sessionId) return false;
+  if (shouldSuppressCodexUserInputBubble(ctx)) {
+    const policy = getPolicy(ctx, "notification");
+    permLog(`dsh user-input suppressed: session=${sessionId} dnd=${ctx.doNotDisturb} notificationEnabled=${policy.enabled}`);
+    return false;
+  }
+  // Like Codex's request_user_input card, this is a question reminder, not a
+  // permission-mode feature: it follows the notification policy and DND only.
+  // The card is per session, not per question: DSH asks again in a later turn
+  // and the same reminder should just stay up instead of stacking.
+  const existing = pendingPermissions.find((entry) =>
+    entry && entry.isDshUserInputNotify && entry.sessionId === sessionId);
+  if (existing) {
+    existing.createdAt = Date.now();
+    syncPermissionBubbleContent(existing);
+    return true;
+  }
+  const session = ctx.sessions?.get(sessionId);
+  const permEntry = {
+    res: null,
+    abortHandler: null,
+    suggestions: [],
+    sessionId,
+    bubble: null,
+    hideTimer: null,
+    autoExpireTimer: null,
+    toolName: "DshUserInput",
+    toolInput: {},
+    resolvedSuggestion: null,
+    createdAt: Date.now(),
+    interaction: classifyPermissionInteraction({
+      agentId: "deepseek-harness",
+      eventKind: "native-question",
+      toolName: "DshUserInput",
+    }),
+    isElicitation: false,
+    isDshUserInputNotify: true,
+    agentId: "deepseek-harness",
+    sourcePid: sourcePid || null,
+    agentPid: agentPid || null,
+    cwd: (session && session.cwd) || "",
+    host: typeof host === "string" && host ? host : null,
+    dshCarrier: dshCarrier || (session && session.dshCarrier) || null,
+  };
+  addPendingPermission(permEntry, "passive-added");
+  showPermissionBubble(permEntry);
+  permLog(`passive dsh user-input show: session=${sessionId}`);
+  return true;
+}
+
+function clearDshUserInputBubbles(sessionId, reason = "dsh-user-input-clear") {
+  const toRemove = pendingPermissions.filter((perm) =>
+    perm && perm.isDshUserInputNotify && (!sessionId || perm.sessionId === sessionId));
+  for (const perm of toRemove) dismissPassiveNotify(perm, reason);
+  return toRemove.length;
+}
+
 function showKiroDesktopReminder({ sessionId, question, interactionType, interactionKey, cwd, onDismiss }) {
   const existing = pendingPermissions.find(entry => entry.isKiroDesktopNotify && entry.sessionId === sessionId);
   if (existing) {
@@ -5939,7 +6008,7 @@ function schedulePassiveNotifyAutoExpire(permEntry, autoCloseMs, now = Date.now(
   // Keep it visible until Codex records the matching function_call_output (or
   // the user explicitly dismisses/focuses it), even if notification policy is
   // refreshed while the card is open.
-  if (permEntry.isCodexUserInputNotify || permEntry.isKiroDesktopNotify) return false;
+  if (permEntry.isCodexUserInputNotify || permEntry.isDshUserInputNotify || permEntry.isKiroDesktopNotify) return false;
   const remainingMs = computePassiveNotifyRemainingMs(permEntry.createdAt, autoCloseMs, now);
   permLog(
     `passive notify schedule: agent=${getPassiveNotifyAgentId(permEntry)} session=${permEntry.sessionId || "(none)"} autoCloseMs=${autoCloseMs} remainingMs=${remainingMs}`
@@ -5956,7 +6025,7 @@ function schedulePassiveNotifyAutoExpire(permEntry, autoCloseMs, now = Date.now(
 
 function refreshPassiveNotifyAutoClose() {
   const passiveEntries = pendingPermissions.filter(
-    (entry) => isPassiveNotifyEntry(entry) && !entry.isCodexUserInputNotify && !entry.isKiroDesktopNotify
+    (entry) => isPassiveNotifyEntry(entry) && !entry.isCodexUserInputNotify && !entry.isDshUserInputNotify && !entry.isKiroDesktopNotify
   );
   if (passiveEntries.length === 0) return 0;
   const policy = getPolicy(ctx, "notification");
@@ -6238,6 +6307,7 @@ return {
   showCodexRemoteFallbackNotice, refreshCodexRemoteFallbackNotice,
   dismissCodexRemoteFallbackNotice, queueCodexRemoteFallbackForEntry,
   showCodexUserInputBubble, clearCodexUserInputBubbles,
+  showDshUserInputBubble, clearDshUserInputBubbles,
   showKimiNotifyBubble, clearKimiNotifyBubbles,
   showKiroDesktopReminder, removeKiroDesktopReminder,
   refreshPassiveNotifyAutoClose,
